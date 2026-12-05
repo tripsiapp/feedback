@@ -128,10 +128,10 @@
     color "^5.0.2"
     text-hex "1.0.x"
 
-"@tripsi-app/logto-server-auth@^2.0.0":
-  version "2.0.0"
-  resolved "https://registry.npmjs.org/@tripsi-app/logto-server-auth/-/logto-server-auth-2.0.0.tgz"
-  integrity sha512-6sKOMWAwWAFvNIYBzmiMG2zceBaUBGGmsr2ETVgutzdxeGdGQWWPklA+tyWvVek888VWHn9NOFR2Qsz4/KO8Wg==
+"@tripsi-app/logto-server-auth@^2.0.1":
+  version "2.0.1"
+  resolved "https://registry.npmjs.org/@tripsi-app/logto-server-auth/-/logto-server-auth-2.0.1.tgz"
+  integrity sha512-UgnsYqDIMtHluSv5sP+304uzcC+0qRv43d++j3YikUmojirCuzoq5syS+Q45A++sjhtMj5qbtpzZlJg3x9sClw==
   dependencies:
     jose "^5.9.6"
 

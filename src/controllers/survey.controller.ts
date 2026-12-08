@@ -4,6 +4,10 @@ import { AuthenticatedRequest } from '../middleware/auth.middleware';
 import { Survey } from '../models/survey.model';
 import type { SurveyQuestion } from '../models/survey.model';
 import { SurveyResponse } from '../models/survey-response.model';
+import { SurveyOffer } from '../models/survey-offer.model';
+
+/** A user who opened the survey just before it closed can still send it. */
+const SURVEY_SUBMIT_GRACE_MS = 60 * 60 * 1000;
 import { matchesTargetAudience } from '../services/audience-matching.service';
 import {
   assertAudienceCountryAccess,
@@ -338,6 +342,11 @@ export async function getActiveSurvey(
         },
         q.locale,
       );
+      await SurveyOffer.updateOne(
+        { surveyId: sid, userId },
+        { $set: { placement: q.placement, offeredAt: now } },
+        { upsert: true },
+      );
       res.status(200).json({
         survey: {
           id: sid.toString(),
@@ -376,9 +385,22 @@ export async function submitSurveyResponse(
     status: string;
     placements: string[];
     questions: SurveyQuestion[];
+    schedule?: { startAt?: Date | null; endAt?: Date | null };
   } | null;
-  if (!survey || survey.status !== 'published') {
+  // Only a survey the server offered to this user (schedule and audience checked then).
+  const offered = survey
+    ? await SurveyOffer.exists({ surveyId, userId })
+    : null;
+  if (!survey || survey.status !== 'published' || !offered) {
     res.status(404).json({ message: 'Survey not found', code: 'NOT_FOUND' });
+    return;
+  }
+
+  const now = Date.now();
+  const startAt = survey.schedule?.startAt ? new Date(survey.schedule.startAt).getTime() : null;
+  const endAt = survey.schedule?.endAt ? new Date(survey.schedule.endAt).getTime() : null;
+  if ((startAt !== null && startAt > now) || (endAt !== null && endAt + SURVEY_SUBMIT_GRACE_MS < now)) {
+    res.status(400).json({ message: 'This survey is closed', code: 'SURVEY_CLOSED' });
     return;
   }
 

@@ -5,6 +5,7 @@ import {
   parseTargetingByPath,
   type FeatureFlagTargeting,
 } from '../utils/feature-flag-targeting';
+import { loadFlagsSnapshot, saveFlagsSnapshot } from './feature-flags-snapshot.service';
 
 export type ReportsFeatureFlags = {
   create: boolean;
@@ -98,10 +99,19 @@ export async function getReportsFeatureFlags(): Promise<ReportsFeatureFlagsBundl
       return cache?.flags ?? null;
     }
     cache = { flags, at: now };
+    void saveFlagsSnapshot(res.data?.data);
     return flags;
   } catch (e) {
-    logger.warn('Feature flags fetch failed; using cache or open mode', e);
-    return cache?.flags ?? null;
+    logger.warn('Feature flags fetch failed; using cache, last snapshot or open mode', e);
+    if (cache) return cache.flags;
+    // Cold start with config-service down: last known flags keep kill switches and audiences.
+    const snapshot = parseReportsPayload(await loadFlagsSnapshot());
+    if (snapshot) {
+      cache = { flags: snapshot, at: now };
+      return snapshot;
+    }
+    logger.error('No feature flags available (config-service down, no snapshot): open mode');
+    return null;
   }
 }
 
@@ -168,14 +178,21 @@ export async function getGlobalTravelModeState(): Promise<{
         : null;
     }
     travelModeCache = { ...parsed, at: now };
+    void saveFlagsSnapshot(res.data?.data);
     return parsed;
   } catch (e) {
-    logger.warn('Travel mode flag fetch failed; using cache or open mode', e);
-    return travelModeCache
-      ? {
-          enabled: travelModeCache.enabled,
-          targetingByPath: travelModeCache.targetingByPath,
-        }
-      : null;
+    logger.warn('Travel mode flag fetch failed; using cache, last snapshot or open mode', e);
+    if (travelModeCache) {
+      return {
+        enabled: travelModeCache.enabled,
+        targetingByPath: travelModeCache.targetingByPath,
+      };
+    }
+    const snapshot = parseTravelModeState(await loadFlagsSnapshot());
+    if (snapshot) {
+      travelModeCache = { ...snapshot, at: now };
+      return snapshot;
+    }
+    return null;
   }
 }

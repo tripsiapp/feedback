@@ -67,6 +67,8 @@ export const REPORT_REASONS_BY_TARGET: Record<
     'underage_safety',
     'self_harm',
     'other',
+    // Filed by user-management when a user blocks another one (App Store guideline 1.2).
+    'blocked_user',
   ],
   review: [
     'fake_or_biased',

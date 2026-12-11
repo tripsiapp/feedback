@@ -8,10 +8,12 @@ RUN command -v yarn >/dev/null || npm i -g yarn@1.22.22
 
 FROM base AS prod-deps
 COPY package.json yarn.lock ./
+COPY vendor ./vendor
 RUN yarn install --frozen-lockfile --production --ignore-scripts --network-timeout 600000 && yarn cache clean
 
 FROM base AS build
 COPY package.json yarn.lock ./
+COPY vendor ./vendor
 RUN yarn install --frozen-lockfile --ignore-scripts --network-timeout 600000
 COPY . .
 RUN yarn build

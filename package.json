@@ -11,6 +11,7 @@
     "lint": "eslint . --ext .ts"
   },
   "dependencies": {
+    "@tripsi-app/geo": "file:vendor/tripsi-app-geo-0.3.0.tgz",
     "@tripsi-app/logto-server-auth": "^2.0.1",
     "axios": "^1.8.3",
     "cors": "^2.8.5",

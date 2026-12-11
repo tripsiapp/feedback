@@ -27,6 +27,8 @@ export const targetAudienceSchema = z.object({
   geos: z.array(targetAudienceGeoSchema).max(50).optional(),
   /** @deprecated Prefer `geos`. Still accepted and merged into `geos` when reading. */
   geo: targetAudienceGeoSchema.nullable().optional(),
+  /** Official provinces / districts (`@tripsi-app/geo` ids); user matches if located inside any. */
+  areaIds: z.array(z.string().regex(/^[A-Z]{2}-[A-Za-z0-9]{1,40}$/)).max(50).optional(),
 });
 
 export type TargetAudience = z.infer<typeof targetAudienceSchema>;

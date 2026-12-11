@@ -1,3 +1,4 @@
+import { resolvePoint } from '@tripsi-app/geo';
 import type {
   TargetAudience,
   TargetAudienceGeo,
@@ -109,6 +110,7 @@ function normalizeAudience(
       : undefined,
     geos: resolveAudienceGeos(o),
     geosResolved: resolveAudienceGeos(o),
+    areaIds: Array.isArray(o.areaIds) ? o.areaIds.filter((x): x is string => typeof x === 'string') : undefined,
   };
 }
 
@@ -170,6 +172,22 @@ export function matchesTargetAudience(
     });
     if (!insideAny) {
       return { matched: false, reason: 'audience_geo_out_of_range' };
+    }
+  }
+
+  if (audience.areaIds?.length) {
+    if (
+      typeof ctx.latitude !== 'number' ||
+      typeof ctx.longitude !== 'number' ||
+      !Number.isFinite(ctx.latitude) ||
+      !Number.isFinite(ctx.longitude)
+    ) {
+      return { matched: false, reason: 'audience_geo_location_missing' };
+    }
+    const area = resolvePoint(ctx.latitude, ctx.longitude);
+    const inside = area !== null && [area.admin2, area.admin1].some((id) => id !== null && audience.areaIds!.includes(id));
+    if (!inside) {
+      return { matched: false, reason: 'audience_area_mismatch' };
     }
   }
 
